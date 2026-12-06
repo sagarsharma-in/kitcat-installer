@@ -1,12 +1,15 @@
 [package]
 name = "kitcat-installer"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 license = "MIT"
 
 [dependencies]
 eframe = "0.29"
 ureq = "2"
+
+[build-dependencies]
+winresource = "0.1"
 
 [profile.release]
 opt-level = "z"

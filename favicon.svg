@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    
+    <clipPath id="head-clip">
+      <path d="M 148 134 C 146 118 158 115 170 124 L 214 162 C 240 154 272 154 298 162 L 342 124 C 354 115 366 118 364 134 L 352 214 C 364 234 370 256 368 278 C 364 328 316 356 256 356 C 196 356 148 328 144 278 C 142 256 148 234 160 214 Z" />
+    </clipPath>
+
+    
+    <clipPath id="body-clip">
+      <path d="M 182 332 C 160 364 148 404 146 438 L 366 438 C 364 404 352 364 330 332 C 308 348 282 356 256 356 C 230 356 204 348 182 332 Z" />
+    </clipPath>
+
+    
+    <clipPath id="tail-clip">
+      <path d="M 352 426 C 398 416 426 376 424 324 C 423 308 410 298 396 300 C 382 302 374 314 376 330 C 378 362 362 384 336 392 Z" />
+    </clipPath>
+  </defs>
+
+  
+  <circle cx="256" cy="256" r="248" fill="#131e32" />
+
+  
+  <g clip-path="url(#tail-clip)">
+    <rect x="330" y="290" width="110" height="150" fill="#f79432" />
+    <path d="M 365 344 L 435 352 L 435 374 L 365 366 Z" fill="#faf5ef" />
+    <path d="M 342 384 L 415 412 L 402 434 L 332 406 Z" fill="#faf5ef" />
+  </g>
+
+  
+  <g clip-path="url(#body-clip)">
+    <rect x="135" y="325" width="242" height="120" fill="#faf5ef" />
+    
+    <circle cx="152" cy="382" r="32" fill="#f79432" />
+    
+    <circle cx="256" cy="444" r="56" fill="#f79432" />
+    
+    <path d="M 172 336 Q 256 376 340 336 L 348 352 Q 256 394 164 352 Z" fill="#fbc590" />
+  </g>
+
+  
+  <rect x="116" y="436" width="280" height="14" rx="7" fill="#fbc590" />
+
+  
+  <g clip-path="url(#head-clip)">
+    <rect x="130" y="105" width="252" height="260" fill="#faf5ef" />
+    
+    <ellipse cx="232" cy="166" rx="22" ry="16" transform="rotate(-18 232 166)" fill="#f79432" />
+    
+    <path d="M 278 148 C 260 182 262 238 292 262 C 322 284 364 274 382 252 L 375 110 L 300 110 Z" fill="#f79432" />
+    
+    <polygon points="163,144 196,172 167,198" fill="#f79432" />
+    
+    <polygon points="349,144 316,172 345,198" fill="#fbc590" />
+  </g>
+
+  
+  <circle cx="208" cy="254" r="12.5" fill="#131e32" />
+  <circle cx="204" cy="249.5" r="3.8" fill="#ffffff" />
+
+  <circle cx="304" cy="254" r="12.5" fill="#131e32" />
+  <circle cx="300" cy="249.5" r="3.8" fill="#ffffff" />
+
+  
+  <path d="M 244 274 C 244 270 268 270 268 274 C 268 279 260 286 256 286 C 252 286 244 279 244 274 Z" fill="#e87a86" />
+  <path d="M 256 285 L 256 293 M 232 293 C 232 305 256 305 256 293 C 256 305 280 305 280 293" fill="none" stroke="#e87a86" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

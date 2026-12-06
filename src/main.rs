@@ -306,9 +306,9 @@ impl eframe::App for InstallerApp {
 
             ui.horizontal(|ui| {
                 let toggle_label = if self.expanded {
-                    "Hide details ▲"
+                    "Hide details (-)"
                 } else {
-                    "Show details ▼"
+                    "Show details (+)"
                 };
                 if ui.button(toggle_label).clicked() {
                     self.expanded = !self.expanded;
@@ -384,11 +384,15 @@ impl eframe::App for InstallerApp {
 }
 
 fn main() -> eframe::Result<()> {
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../icon.png"))
+        .expect("Failed to load icon.png");
+
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([WIN_WIDTH, WIN_HEIGHT_COMPACT])
             .with_resizable(false)
-            .with_maximize_button(false),
+            .with_maximize_button(false)
+            .with_icon(icon),
         ..Default::default()
     };
 
