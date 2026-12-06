@@ -21,12 +21,13 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Controls::{
     InitCommonControlsEx, ICC_PROGRESS_CLASS, INITCOMMONCONTROLSEX, PBM_SETPOS, PBM_SETRANGE32,
 };
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::EnableWindow;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRect, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
-    EnableWindow, GetMessageW, GetSystemMetrics, LoadCursorW, LoadIconW, PostMessageW,
+    GetMessageW, GetSystemMetrics, LoadCursorW, LoadIconW, PostMessageW,
     PostQuitMessage, RegisterClassW, SendMessageW, SetWindowPos, SetWindowTextW, ShowWindow,
     TranslateMessage, BS_PUSHBUTTON, ES_AUTOVSCROLL, ES_MULTILINE, ES_READONLY, HMENU, IDC_ARROW,
-    MSG, SM_CXSCREEN, SM_CYSCREEN, SS_LEFT, SS_RIGHT, SWP_NOMOVE, SWP_NOZORDER, SW_HIDE, SW_SHOW,
+    MSG, SM_CXSCREEN, SM_CYSCREEN, SWP_NOMOVE, SWP_NOZORDER, SW_HIDE, SW_SHOW,
     WM_CLOSE, WM_COMMAND, WM_DESTROY, WM_SETFONT, WM_USER, WNDCLASSW, WS_BORDER, WS_CAPTION,
     WS_CHILD, WS_MINIMIZEBOX, WS_OVERLAPPED, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE, WS_VSCROLL,
 };
@@ -39,6 +40,8 @@ const CLIENT_H_EXPANDED: i32 = 330;
 const ID_BTN_DETAILS: u16 = 101;
 const ID_BTN_ACTION: u16 = 102;
 const WM_UPDATE_UI: u32 = WM_USER + 1;
+const SS_LEFT: u32 = 0x0000;
+const SS_RIGHT: u32 = 0x0002;
 
 #[derive(Clone, PartialEq)]
 enum AppStatus {
