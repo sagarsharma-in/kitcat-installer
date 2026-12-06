@@ -12,24 +12,30 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
 use windows_sys::Win32::Graphics::Gdi::{
-    CreateFontW, DeleteObject, CLEARTYPE_QUALITY, CLIP_DEFAULT_PRECIS, COLOR_WINDOW,
-    DEFAULT_CHARSET, DEFAULT_PITCH, FF_DONTCARE, FW_NORMAL, FW_SEMIBOLD, HBRUSH, HFONT,
-    OUT_DEFAULT_PRECIS,
+    CreateFontW, CreateSolidBrush, DeleteObject, InvalidateRect, SetBkColor, SetTextColor,
+    CLEARTYPE_QUALITY, CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET, DEFAULT_PITCH, FF_DONTCARE, FW_NORMAL,
+    FW_SEMIBOLD, HBRUSH, HDC, HFONT, OUT_DEFAULT_PRECIS,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Controls::{
-    InitCommonControlsEx, ICC_PROGRESS_CLASS, INITCOMMONCONTROLSEX, PBM_SETPOS, PBM_SETRANGE32,
+    InitCommonControlsEx, SetWindowTheme, ICC_PROGRESS_CLASS, INITCOMMONCONTROLSEX, PBM_SETPOS,
+    PBM_SETRANGE32,
+};
+use windows_sys::Win32::UI::HiDpi::{
+    GetDpiForWindow, SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::EnableWindow;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRect, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
-    GetMessageW, GetSystemMetrics, LoadCursorW, LoadIconW, PostMessageW,
-    PostQuitMessage, RegisterClassW, SendMessageW, SetWindowPos, SetWindowTextW, ShowWindow,
-    TranslateMessage, BS_PUSHBUTTON, ES_AUTOVSCROLL, ES_MULTILINE, ES_READONLY, HMENU, IDC_ARROW,
-    MSG, SM_CXSCREEN, SM_CYSCREEN, SWP_NOMOVE, SWP_NOZORDER, SW_HIDE, SW_SHOW,
-    WM_CLOSE, WM_COMMAND, WM_DESTROY, WM_SETFONT, WM_USER, WNDCLASSW, WS_BORDER, WS_CAPTION,
-    WS_CHILD, WS_MINIMIZEBOX, WS_OVERLAPPED, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE, WS_VSCROLL,
+    GetMessageW, GetSystemMetrics, LoadCursorW, LoadIconW, PostMessageW, PostQuitMessage,
+    RegisterClassW, SendMessageW, SetWindowPos, SetWindowTextW, ShowWindow, TranslateMessage,
+    BS_PUSHBUTTON, ES_AUTOVSCROLL, ES_MULTILINE, ES_READONLY, HMENU, IDC_ARROW, MSG, SM_CXSCREEN,
+    SM_CYSCREEN, SWP_NOMOVE, SWP_NOZORDER, SW_HIDE, SW_SHOW, WM_CLOSE, WM_COMMAND,
+    WM_CTLCOLOREDIT, WM_CTLCOLORSTATIC, WM_DESTROY, WM_SETFONT, WM_USER, WNDCLASSW, WS_BORDER,
+    WS_CAPTION, WS_CHILD, WS_MINIMIZEBOX, WS_OVERLAPPED, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE,
+    WS_VSCROLL,
 };
 
 const BASE_URL: &str = "https://www.sagarsharma.in/downloads";
@@ -40,8 +46,17 @@ const CLIENT_H_EXPANDED: i32 = 330;
 const ID_BTN_DETAILS: u16 = 101;
 const ID_BTN_ACTION: u16 = 102;
 const WM_UPDATE_UI: u32 = WM_USER + 1;
+
 const SS_LEFT: u32 = 0x0000;
 const SS_RIGHT: u32 = 0x0002;
+
+// Kitcat Dark Palette (Win32 COLORREF is 0x00BBGGRR)
+const COL_BG: u32 = 0x00271811; // #111827
+const COL_SURFACE: u32 = 0x003B291E; // #1e293b
+const COL_TEXT: u32 = 0x00F9F5F1; // #f1f5f9
+const COL_MUTED: u32 = 0x00B8A394; // #94a3b8
+const COL_SUCCESS: u32 = 0x0080DE4A; // #4ade80
+const COL_ERROR: u32 = 0x007171F8; // #f87171
 
 #[derive(Clone, PartialEq)]
 enum AppStatus {
@@ -70,6 +85,10 @@ struct UiContext {
     state: Arc<Mutex<SharedState>>,
     cancel: Arc<AtomicBool>,
     expanded: Mutex<bool>,
+    dpi: i32,
+    brush_bg: isize,
+    brush_surface: isize,
+    hwnd_url: isize,
     hwnd_headline: isize,
     hwnd_progress: isize,
     hwnd_btn_details: isize,
@@ -81,6 +100,10 @@ static UI: OnceLock<UiContext> = OnceLock::new();
 
 fn to_wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+fn scale(px: i32, dpi: i32) -> i32 {
+    (px * dpi + 48) / 96
 }
 
 fn parse_apps_from_exe_name() -> Vec<String> {
@@ -315,6 +338,7 @@ fn sync_ui() {
     unsafe {
         let h_text = to_wide(&headline);
         SetWindowTextW(ui.hwnd_headline as HWND, h_text.as_ptr());
+        InvalidateRect(ui.hwnd_headline as HWND, null(), 1);
 
         SendMessageW(ui.hwnd_progress as HWND, PBM_SETPOS, pct, 0);
 
@@ -340,6 +364,44 @@ unsafe extern "system" fn wnd_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     match msg {
+        WM_CTLCOLORSTATIC => {
+            if let Some(ui) = UI.get() {
+                let hdc = wparam as HDC;
+                let ctrl = lparam as isize;
+                if ctrl == ui.hwnd_details {
+                    SetTextColor(hdc, COL_TEXT);
+                    SetBkColor(hdc, COL_SURFACE);
+                    return ui.brush_surface as LRESULT;
+                }
+                let text_col = if ctrl == ui.hwnd_url {
+                    COL_MUTED
+                } else if ctrl == ui.hwnd_headline {
+                    let s = ui.state.lock().unwrap();
+                    if s.finished && s.had_errors {
+                        COL_ERROR
+                    } else if s.finished {
+                        COL_SUCCESS
+                    } else {
+                        COL_TEXT
+                    }
+                } else {
+                    COL_TEXT
+                };
+                SetTextColor(hdc, text_col);
+                SetBkColor(hdc, COL_BG);
+                return ui.brush_bg as LRESULT;
+            }
+            DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
+        WM_CTLCOLOREDIT => {
+            if let Some(ui) = UI.get() {
+                let hdc = wparam as HDC;
+                SetTextColor(hdc, COL_TEXT);
+                SetBkColor(hdc, COL_SURFACE);
+                return ui.brush_surface as LRESULT;
+            }
+            DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
         WM_UPDATE_UI => {
             sync_ui();
             0
@@ -368,12 +430,15 @@ unsafe extern "system" fn wnd_proc(
                     let mut rc = RECT {
                         left: 0,
                         top: 0,
-                        right: CLIENT_W,
-                        bottom: if is_expanded {
-                            CLIENT_H_EXPANDED
-                        } else {
-                            CLIENT_H_COMPACT
-                        },
+                        right: scale(CLIENT_W, ui.dpi),
+                        bottom: scale(
+                            if is_expanded {
+                                CLIENT_H_EXPANDED
+                            } else {
+                                CLIENT_H_COMPACT
+                            },
+                            ui.dpi,
+                        ),
                     };
                     AdjustWindowRect(&mut rc, style, 0);
                     SetWindowPos(
@@ -418,6 +483,8 @@ unsafe fn set_font(hwnd: HWND, font: HFONT) {
 
 fn main() {
     unsafe {
+        SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+
         let icc = INITCOMMONCONTROLSEX {
             dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32,
             dwICC: ICC_PROGRESS_CLASS,
@@ -430,6 +497,8 @@ fn main() {
 
         let icon = LoadIconW(hinstance, 1 as *const u16);
         let cursor = LoadCursorW(null_mut(), IDC_ARROW);
+        let brush_bg = CreateSolidBrush(COL_BG);
+        let brush_surface = CreateSolidBrush(COL_SURFACE);
 
         let wc = WNDCLASSW {
             style: 0,
@@ -439,43 +508,57 @@ fn main() {
             hInstance: hinstance,
             hIcon: icon,
             hCursor: cursor,
-            hbrBackground: (COLOR_WINDOW + 1) as HBRUSH,
+            hbrBackground: brush_bg,
             lpszMenuName: null(),
             lpszClassName: class_name.as_ptr(),
         };
         RegisterClassW(&wc);
 
         let style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
-        let mut rc = RECT {
-            left: 0,
-            top: 0,
-            right: CLIENT_W,
-            bottom: CLIENT_H_COMPACT,
-        };
-        AdjustWindowRect(&mut rc, style, 0);
-        let win_w = rc.right - rc.left;
-        let win_h = rc.bottom - rc.top;
-        let x = (GetSystemMetrics(SM_CXSCREEN) - win_w) / 2;
-        let y = (GetSystemMetrics(SM_CYSCREEN) - win_h) / 2;
-
         let hwnd = CreateWindowExW(
             0,
             class_name.as_ptr(),
             title.as_ptr(),
             style,
-            x,
-            y,
-            win_w,
-            win_h,
+            0,
+            0,
+            100,
+            100,
             null_mut(),
             null_mut(),
             hinstance,
             null(),
         );
 
+        // Enable Windows 11 dark titlebar
+        let dark_mode: i32 = 1;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
+            &dark_mode as *const i32 as *const c_void,
+            size_of::<i32>() as u32,
+        );
+
+        let dpi = GetDpiForWindow(hwnd) as i32;
+        let dpi = if dpi == 0 { 96 } else { dpi };
+        let s = |v: i32| scale(v, dpi);
+
+        let mut rc = RECT {
+            left: 0,
+            top: 0,
+            right: s(CLIENT_W),
+            bottom: s(CLIENT_H_COMPACT),
+        };
+        AdjustWindowRect(&mut rc, style, 0);
+        let win_w = rc.right - rc.left;
+        let win_h = rc.bottom - rc.top;
+        let x = (GetSystemMetrics(SM_CXSCREEN) - win_w) / 2;
+        let y = (GetSystemMetrics(SM_CYSCREEN) - win_h) / 2;
+        SetWindowPos(hwnd, null_mut(), x, y, win_w, win_h, SWP_NOZORDER);
+
         let font_face = to_wide("Segoe UI");
         let font_regular = CreateFontW(
-            -14,
+            -s(14),
             0,
             0,
             0,
@@ -491,7 +574,7 @@ fn main() {
             font_face.as_ptr(),
         );
         let font_bold = CreateFontW(
-            -15,
+            -s(16),
             0,
             0,
             0,
@@ -511,16 +594,17 @@ fn main() {
         let cls_button = to_wide("BUTTON");
         let cls_edit = to_wide("EDIT");
         let cls_progress = to_wide("msctls_progress32");
+        let dark_theme = to_wide("DarkMode_Explorer");
 
         let lbl_brand = CreateWindowExW(
             0,
             cls_static.as_ptr(),
             to_wide("Kitcat Suites").as_ptr(),
             WS_CHILD | WS_VISIBLE | SS_LEFT,
-            18,
-            14,
-            200,
-            22,
+            s(18),
+            s(14),
+            s(200),
+            s(24),
             hwnd,
             null_mut(),
             hinstance,
@@ -528,31 +612,31 @@ fn main() {
         );
         set_font(lbl_brand, font_bold);
 
-        let lbl_url = CreateWindowExW(
+        let hwnd_url = CreateWindowExW(
             0,
             cls_static.as_ptr(),
             to_wide("sagarsharma.in/apps").as_ptr(),
             WS_CHILD | WS_VISIBLE | SS_RIGHT,
-            240,
-            16,
-            202,
-            20,
+            s(240),
+            s(16),
+            s(202),
+            s(20),
             hwnd,
             null_mut(),
             hinstance,
             null(),
         );
-        set_font(lbl_url, font_regular);
+        set_font(hwnd_url, font_regular);
 
         let hwnd_headline = CreateWindowExW(
             0,
             cls_static.as_ptr(),
             to_wide("Preparing installation...").as_ptr(),
             WS_CHILD | WS_VISIBLE | SS_LEFT,
-            18,
-            46,
-            424,
-            20,
+            s(18),
+            s(46),
+            s(424),
+            s(22),
             hwnd,
             null_mut(),
             hinstance,
@@ -565,10 +649,10 @@ fn main() {
             cls_progress.as_ptr(),
             null(),
             WS_CHILD | WS_VISIBLE,
-            18,
-            74,
-            424,
-            22,
+            s(18),
+            s(76),
+            s(424),
+            s(20),
             hwnd,
             null_mut(),
             hinstance,
@@ -581,32 +665,34 @@ fn main() {
             cls_button.as_ptr(),
             to_wide("Show details (+)").as_ptr(),
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON as u32,
-            18,
-            108,
-            130,
-            28,
+            s(18),
+            s(108),
+            s(132),
+            s(30),
             hwnd,
             ID_BTN_DETAILS as usize as *mut c_void as HMENU,
             hinstance,
             null(),
         );
         set_font(hwnd_btn_details, font_regular);
+        SetWindowTheme(hwnd_btn_details, dark_theme.as_ptr(), null());
 
         let hwnd_btn_action = CreateWindowExW(
             0,
             cls_button.as_ptr(),
             to_wide("Stop").as_ptr(),
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON as u32,
-            352,
-            108,
-            90,
-            28,
+            s(352),
+            s(108),
+            s(90),
+            s(30),
             hwnd,
             ID_BTN_ACTION as usize as *mut c_void as HMENU,
             hinstance,
             null(),
         );
         set_font(hwnd_btn_action, font_regular);
+        SetWindowTheme(hwnd_btn_action, dark_theme.as_ptr(), null());
 
         let hwnd_details = CreateWindowExW(
             0,
@@ -616,16 +702,17 @@ fn main() {
                 | WS_BORDER
                 | WS_VSCROLL
                 | (ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL) as u32,
-            18,
-            150,
-            424,
-            162,
+            s(18),
+            s(150),
+            s(424),
+            s(162),
             hwnd,
             null_mut(),
             hinstance,
             null(),
         );
         set_font(hwnd_details, font_regular);
+        SetWindowTheme(hwnd_details, dark_theme.as_ptr(), null());
 
         let slugs = parse_apps_from_exe_name();
         let items = slugs
@@ -649,6 +736,10 @@ fn main() {
             state: Arc::clone(&state),
             cancel: Arc::clone(&cancel),
             expanded: Mutex::new(false),
+            dpi,
+            brush_bg: brush_bg as isize,
+            brush_surface: brush_surface as isize,
+            hwnd_url: hwnd_url as isize,
             hwnd_headline: hwnd_headline as isize,
             hwnd_progress: hwnd_progress as isize,
             hwnd_btn_details: hwnd_btn_details as isize,
@@ -669,5 +760,7 @@ fn main() {
 
         DeleteObject(font_regular as *mut c_void);
         DeleteObject(font_bold as *mut c_void);
+        DeleteObject(brush_bg as *mut c_void);
+        DeleteObject(brush_surface as *mut c_void);
     }
 }
