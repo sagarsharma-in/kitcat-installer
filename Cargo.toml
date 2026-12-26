@@ -2,7 +2,7 @@
 name = "kitcat-installer"
 version = "0.3.0"
 edition = "2021"
-license = "MIT"
+license-file = "LICENSE"
 
 [dependencies]
 ureq = "2"

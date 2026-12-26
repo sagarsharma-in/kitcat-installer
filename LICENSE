@@ -1,0 +1,71 @@
+Kitcat Source-Available License 1.0
+Copyright (c) 2026 Sagar Sharma. All rights reserved except as granted below.
+
+1. Scope
+This license applies to original software, documentation and artwork for which
+Sagar Sharma has the right to grant these terms and which are expressly
+published under this license (the Covered Material). Third-party material and
+material previously licensed under other terms are addressed in section 6.
+Public access to source code does not make it public domain or open source.
+
+2. Official software and services
+You may download, install and use official, unmodified application releases
+without a license fee for personal, educational or business purposes, including
+ordinary internal deployment within your organization. You may make copies
+reasonably necessary for installation, internal deployment and backup. You may
+use the official hosted diagnostic tools for lawful purposes subject to any
+applicable service terms. This permission does not grant a right to operate
+another hosted service from the source code or to redistribute the software
+outside your organization. It does not promise support or future releases.
+
+3. Source inspection and evaluation
+You may read, inspect, copy locally, compile and privately modify the Covered
+Material solely to evaluate its behavior, audit security or privacy, reproduce
+issues, or test proposed fixes in a non-production environment. Commercial
+organizations may perform such evaluation for their own internal assessment.
+You may share findings and reasonable excerpts for reporting vulnerabilities
+or explaining findings, subject to applicable law. You may submit proposed
+fixes to the maintainer. Testing must not access systems or data without
+appropriate authorization. GitHub viewing, forking and other uses permitted
+by its applicable terms of service are not restricted by this license.
+
+4. Reserved rights
+Except as expressly permitted here, by applicable law, by a separate written
+permission, or by section 6, you may not reproduce, modify, distribute,
+sublicense, sell, rent, offer as a hosted service, or incorporate Covered
+Material into another product or service. You may not distribute modified
+builds or use the source to operate a production deployment, whether or not
+for profit. Ordinary use of official releases under section 2 is not prohibited
+by these restrictions. No trademark or branding license is granted, except
+ordinary truthful identification of the software and its origin. Do not imply
+endorsement or misrepresent a modified product as an official release.
+
+5. Notices and duration
+Retain applicable copyright, attribution and license notices in permitted
+copies. The permissions in this license terminate upon material violation of
+its conditions, without affecting rights granted under other licenses or by
+law. Separate written permissions may specify different terms. No additional
+patent or other intellectual property rights are granted except to the extent
+necessary to exercise the express permissions or required by law.
+
+6. Prior releases, third-party material and legal rights
+Nothing here revokes, narrows or supersedes rights already granted under MIT
+or any other earlier license, including rights to previously licensed code
+that remains unchanged in later versions. Those grants remain subject to their
+original conditions. Third-party code, fonts, data, libraries, notices and
+other assets remain governed by their own applicable terms. In a conflict,
+those terms govern that material; this license does not restrict recipients'
+rights under them. Nothing here limits rights that cannot lawfully be waived,
+including applicable copyright exceptions and statutory interoperability or
+security research rights. This license applies only to rights the licensor
+actually holds.
+
+7. Disclaimer
+To the maximum extent permitted by applicable law, the Covered Material is
+provided AS IS, without express or implied warranties, including warranties of
+merchantability, fitness for a particular purpose and non-infringement. The
+licensor is not liable for claims, damages or losses arising from use or
+inability to use the Covered Material, except where liability cannot lawfully
+be excluded or limited. Mandatory consumer rights remain unaffected.
+
+For permission requests or responsible security reports: contact@sagarsharma.in.
